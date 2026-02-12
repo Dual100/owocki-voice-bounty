@@ -2,9 +2,13 @@
 
 A voice-controlled interface for the [Owocki Bounty Board](https://bounty.owockibot.xyz), built with Web Speech API.
 
-## 🎬 Demo Video
+## 🎬 Demo Video (67 seconds with AI narration)
 
-**[Watch the Demo Video](https://github.com/Dual100/owocki-voice-bounty/releases/download/v1.0.0/voice-bounty-demo.mp4)**
+**[Watch the Full Demo Video](https://github.com/Dual100/owocki-voice-bounty/releases/download/v1.0.0/voice-bounty-demo-extended.mp4)** (1080p, 67s, with voice narration)
+
+- Duration: 67 seconds
+- Resolution: 1920x1080
+- Audio: Professional AI-generated narration
 
 ## 🌐 Live Demo
 
