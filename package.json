@@ -1,0 +1,24 @@
+{
+  "name": "owocki-voice-bounty",
+  "version": "1.0.0",
+  "main": "record-demo.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dual100/owocki-voice-bounty.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Dual100/owocki-voice-bounty/issues"
+  },
+  "homepage": "https://github.com/Dual100/owocki-voice-bounty#readme",
+  "description": "",
+  "dependencies": {
+    "puppeteer": "^24.37.2",
+    "puppeteer-screen-recorder": "^3.0.6"
+  }
+}
