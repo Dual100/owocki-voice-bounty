@@ -988,10 +988,111 @@
 
         // Welcome message
         setTimeout(() => {
-            if (speechSupported) {
+            if (speechSupported && !new URLSearchParams(window.location.search).has('demo')) {
                 speak('Welcome to the Voice-Enabled Bounty Board. Click the microphone or press space to give voice commands.');
             }
         }, 1000);
+
+        // ============================================
+        // DEMO MODE - For video recording
+        // Activate with ?demo=true in URL
+        // ============================================
+        const demoCommands = [
+            { delay: 2000, command: 'list bounties', description: 'Listing all available bounties...' },
+            { delay: 8000, command: 'show details 1', description: 'Showing details for bounty #1...' },
+            { delay: 6000, command: 'close', description: 'Closing the modal...' },
+            { delay: 3000, command: 'show details 2', description: 'Showing details for bounty #2...' },
+            { delay: 6000, command: 'claim bounty 2', description: 'Attempting to claim bounty #2...' },
+            { delay: 5000, command: 'close', description: 'Closing the modal...' },
+            { delay: 3000, command: 'refresh', description: 'Refreshing bounty list...' },
+        ];
+
+        function createDemoBanner() {
+            const banner = document.createElement('div');
+            banner.id = 'demo-banner';
+            banner.innerHTML = `
+                <div style="position: fixed; top: 0; left: 0; right: 0; background: linear-gradient(90deg, #6366f1, #a855f7);
+                            color: white; padding: 12px 20px; z-index: 10000; text-align: center; font-weight: 600;
+                            display: flex; align-items: center; justify-content: center; gap: 15px;">
+                    <span style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 12px;">
+                        🎬 DEMO MODE
+                    </span>
+                    <span id="demo-command" style="font-size: 18px;">Starting demo...</span>
+                    <span id="demo-voice" style="opacity: 0.8; font-size: 14px;"></span>
+                </div>
+            `;
+            document.body.style.paddingTop = '60px';
+            document.body.prepend(banner);
+            return {
+                command: document.getElementById('demo-command'),
+                voice: document.getElementById('demo-voice')
+            };
+        }
+
+        async function simulateVoiceCommand(command, banner) {
+            // Show what "voice" command is being said
+            banner.voice.textContent = `🎤 "${command}"`;
+            banner.command.textContent = `Voice: "${command}"`;
+
+            // Visual feedback - simulate mic activation
+            micButton.classList.add('listening');
+            statusDot.classList.add('listening');
+            statusText.textContent = 'Listening...';
+
+            await new Promise(r => setTimeout(r, 500));
+
+            // Show in transcript
+            transcriptText.textContent = command;
+
+            await new Promise(r => setTimeout(r, 500));
+
+            // Process the command
+            micButton.classList.remove('listening');
+            statusDot.classList.remove('listening');
+            statusText.textContent = 'Processing...';
+
+            processCommand(command);
+
+            await new Promise(r => setTimeout(r, 500));
+            statusText.textContent = 'Ready';
+        }
+
+        async function runDemo() {
+            const banner = createDemoBanner();
+
+            // Wait for bounties to load
+            banner.command.textContent = 'Loading bounties...';
+            await new Promise(r => setTimeout(r, 3000));
+
+            // Welcome
+            banner.command.textContent = 'Voice-Enabled Bounty Board Demo';
+            banner.voice.textContent = '🔊 Welcome! Watch the voice commands in action.';
+            speak('Welcome to the voice enabled bounty board demo. Watch as I demonstrate voice commands.');
+            await new Promise(r => setTimeout(r, 5000));
+
+            // Run through demo commands
+            for (const item of demoCommands) {
+                await simulateVoiceCommand(item.command, banner);
+                await new Promise(r => setTimeout(r, item.delay));
+            }
+
+            // End demo
+            banner.command.textContent = '✅ Demo Complete!';
+            banner.voice.textContent = 'Voice commands: list bounties, show details [n], claim bounty [n], refresh, close';
+            speak('Demo complete! Available commands include: list bounties, show details, claim bounty, refresh, and close.');
+
+            await new Promise(r => setTimeout(r, 8000));
+            banner.command.textContent = 'Try it yourself - click the microphone!';
+        }
+
+        // Check for demo mode
+        if (new URLSearchParams(window.location.search).has('demo')) {
+            // Disable actual speech recognition for demo
+            if (recognition) {
+                recognition.onresult = null;
+            }
+            runDemo();
+        }
     </script>
 </body>
 </html>
