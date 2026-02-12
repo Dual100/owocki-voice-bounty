@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice-Enabled Bounty Board</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: #2d2d3a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Voice Control Section */
+        .voice-control {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .voice-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .voice-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .voice-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot.listening {
+            background: var(--success);
+            animation: pulse 1.5s infinite;
+        }
+
+        .status-dot.speaking {
+            background: var(--accent);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        .mic-button {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem auto;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 30px rgba(99, 102, 241, 0.5);
+        }
+
+        .mic-button.listening {
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            animation: glow 1.5s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3); }
+            50% { box-shadow: 0 4px 40px rgba(34, 197, 94, 0.6); }
+        }
+
+        .voice-commands {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .voice-command {
+            background: var(--bg-card);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .voice-command code {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .transcript {
+            background: var(--bg-card);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            min-height: 60px;
+            border: 1px solid var(--border);
+        }
+
+        .transcript-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .transcript-text {
+            font-style: italic;
+            color: var(--text-primary);
+        }
+
+        /* Bounty List */
+        .bounty-section {
+            margin-top: 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .bounty-count {
+            background: var(--accent);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .bounty-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .bounty-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .bounty-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.15);
+        }
+
+        .bounty-card.selected {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1));
+        }
+
+        .bounty-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .bounty-number {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .bounty-reward {
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .bounty-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .bounty-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .bounty-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .bounty-status {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .bounty-status.open {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--success);
+        }
+
+        .bounty-status.claimed {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .bounty-status.completed {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--accent);
+        }
+
+        .bounty-tag {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .bounty-deadline {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: auto;
+        }
+
+        /* Detail Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 2rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .detail-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+        }
+
+        .requirements-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .requirements-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-secondary);
+        }
+
+        .requirements-list li::before {
+            content: ">";
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+        }
+
+        .claim-button {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent), #a855f7);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .claim-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .claim-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Error State */
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--error);
+            text-align: center;
+        }
+
+        /* Unsupported Browser */
+        .unsupported {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--warning);
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .voice-commands {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Voice-Enabled Bounty Board</h1>
+            <p class="subtitle">Powered by Owocki Bot - Use voice commands to explore bounties</p>
+        </header>
+
+        <div class="voice-control">
+            <div class="voice-header">
+                <span class="voice-title">Voice Control</span>
+                <div class="voice-status">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+
+            <div id="unsupportedWarning" class="unsupported" style="display: none;">
+                Your browser does not support the Web Speech API.
+                Please use Chrome, Edge, or Safari for voice features.
+            </div>
+
+            <button class="mic-button" id="micButton" title="Click to start voice recognition">
+                <span id="micIcon">&#127908;</span>
+            </button>
+
+            <div class="voice-commands">
+                <div class="voice-command">
+                    <code>"list bounties"</code> - Show all bounties
+                </div>
+                <div class="voice-command">
+                    <code>"show details [number]"</code> - View bounty details
+                </div>
+                <div class="voice-command">
+                    <code>"claim bounty [number]"</code> - Claim a bounty
+                </div>
+                <div class="voice-command">
+                    <code>"refresh"</code> - Reload bounties
+                </div>
+            </div>
+
+            <div class="transcript">
+                <div class="transcript-label">Last heard:</div>
+                <div class="transcript-text" id="transcript">Click the microphone to start...</div>
+            </div>
+        </div>
+
+        <section class="bounty-section">
+            <div class="section-header">
+                <h2 class="section-title">Available Bounties</h2>
+                <span class="bounty-count" id="bountyCount">0</span>
+            </div>
+
+            <div id="bountyList" class="bounty-grid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading bounties...</p>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            Built for the <a href="https://bounty.owockibot.xyz" target="_blank">Owocki Bounty Board</a> |
+            Voice-Enabled Demo
+        </footer>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Bounty Details</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Dynamic content -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let bounties = [];
+        let selectedBounty = null;
+        let isListening = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+
+        // DOM Elements
+        const micButton = document.getElementById('micButton');
+        const micIcon = document.getElementById('micIcon');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const transcript = document.getElementById('transcript');
+        const bountyList = document.getElementById('bountyList');
+        const bountyCount = document.getElementById('bountyCount');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const modalClose = document.getElementById('modalClose');
+        const unsupportedWarning = document.getElementById('unsupportedWarning');
+
+        // Check browser support
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const speechSupported = SpeechRecognition && synthesis;
+
+        if (!speechSupported) {
+            unsupportedWarning.style.display = 'block';
+            micButton.disabled = true;
+            micButton.style.opacity = '0.5';
+        }
+
+        // Initialize Speech Recognition
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                micButton.classList.add('listening');
+                statusDot.classList.add('listening');
+                statusText.textContent = 'Listening...';
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                micButton.classList.remove('listening');
+                statusDot.classList.remove('listening');
+                statusText.textContent = 'Ready';
+            };
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcriptText = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcriptText;
+                    } else {
+                        interimTranscript += transcriptText;
+                    }
+                }
+
+                transcript.textContent = finalTranscript || interimTranscript || 'Listening...';
+
+                if (finalTranscript) {
+                    processCommand(finalTranscript.toLowerCase().trim());
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                statusText.textContent = `Error: ${event.error}`;
+                isListening = false;
+                micButton.classList.remove('listening');
+                statusDot.classList.remove('listening');
+            };
+        }
+
+        // Text-to-Speech
+        function speak(text) {
+            if (!synthesis) return;
+
+            // Cancel any ongoing speech
+            synthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            utterance.onstart = () => {
+                statusDot.classList.add('speaking');
+                statusText.textContent = 'Speaking...';
+            };
+
+            utterance.onend = () => {
+                statusDot.classList.remove('speaking');
+                statusText.textContent = 'Ready';
+            };
+
+            synthesis.speak(utterance);
+        }
+
+        // Process Voice Commands
+        function processCommand(command) {
+            console.log('Processing command:', command);
+
+            // List bounties
+            if (command.includes('list') && command.includes('bount')) {
+                listBountiesVoice();
+                return;
+            }
+
+            // Show details
+            const detailsMatch = command.match(/(?:show|view|open)\s*(?:details?|bounty)?\s*(?:number|#)?\s*(\d+)/i) ||
+                                 command.match(/details?\s*(?:for|of|on)?\s*(?:bounty|number|#)?\s*(\d+)/i) ||
+                                 command.match(/bounty\s*(?:number|#)?\s*(\d+)\s*details?/i);
+            if (detailsMatch) {
+                const num = parseInt(detailsMatch[1]);
+                showDetailsVoice(num);
+                return;
+            }
+
+            // Claim bounty
+            const claimMatch = command.match(/claim\s*(?:bounty|number|#)?\s*(\d+)/i);
+            if (claimMatch) {
+                const num = parseInt(claimMatch[1]);
+                claimBountyVoice(num);
+                return;
+            }
+
+            // Refresh
+            if (command.includes('refresh') || command.includes('reload')) {
+                speak('Refreshing bounties');
+                fetchBounties();
+                return;
+            }
+
+            // Close modal
+            if (command.includes('close') || command.includes('back')) {
+                closeModal();
+                speak('Closed');
+                return;
+            }
+
+            // Unknown command
+            speak("Sorry, I didn't understand that command. Try saying list bounties, show details followed by a number, or claim bounty followed by a number.");
+        }
+
+        // Voice command handlers
+        function listBountiesVoice() {
+            const openBounties = bounties.filter(b => b.status === 'open');
+            if (openBounties.length === 0) {
+                speak('There are no open bounties at the moment.');
+                return;
+            }
+
+            let response = `There are ${openBounties.length} open bounties. `;
+            openBounties.slice(0, 5).forEach((bounty, index) => {
+                response += `Number ${index + 1}: ${bounty.title}, reward ${bounty.rewardFormatted}. `;
+            });
+
+            if (openBounties.length > 5) {
+                response += `And ${openBounties.length - 5} more.`;
+            }
+
+            speak(response);
+        }
+
+        function showDetailsVoice(num) {
+            const bounty = bounties[num - 1];
+            if (!bounty) {
+                speak(`Bounty number ${num} not found. Please try a number between 1 and ${bounties.length}.`);
+                return;
+            }
+
+            showBountyDetails(bounty);
+
+            let response = `Bounty ${num}: ${bounty.title}. `;
+            response += `Reward: ${bounty.rewardFormatted}. `;
+            response += `Status: ${bounty.status}. `;
+
+            if (bounty.description) {
+                // Truncate long descriptions for speech
+                const shortDesc = bounty.description.substring(0, 200);
+                response += `Description: ${shortDesc}`;
+            }
+
+            speak(response);
+        }
+
+        function claimBountyVoice(num) {
+            const bounty = bounties[num - 1];
+            if (!bounty) {
+                speak(`Bounty number ${num} not found.`);
+                return;
+            }
+
+            if (bounty.status !== 'open') {
+                speak(`Sorry, bounty ${num} is not available for claiming. Its status is ${bounty.status}.`);
+                return;
+            }
+
+            showBountyDetails(bounty);
+            speak(`To claim bounty ${num}, ${bounty.title}, worth ${bounty.rewardFormatted}, please visit the Owocki bounty board website and sign in with your wallet.`);
+        }
+
+        // Fetch bounties from API
+        async function fetchBounties() {
+            try {
+                bountyList.innerHTML = `
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading bounties...</p>
+                    </div>
+                `;
+
+                const response = await fetch('https://bounty.owockibot.xyz/bounties');
+                if (!response.ok) throw new Error('Failed to fetch bounties');
+
+                bounties = await response.json();
+                renderBounties();
+            } catch (error) {
+                console.error('Error fetching bounties:', error);
+                bountyList.innerHTML = `
+                    <div class="error-message">
+                        Failed to load bounties. Please try again later.
+                        <br><small>${error.message}</small>
+                    </div>
+                `;
+            }
+        }
+
+        // Render bounties
+        function renderBounties() {
+            if (!bounties || bounties.length === 0) {
+                bountyList.innerHTML = '<div class="error-message">No bounties found.</div>';
+                bountyCount.textContent = '0';
+                return;
+            }
+
+            bountyCount.textContent = bounties.length;
+
+            bountyList.innerHTML = bounties.map((bounty, index) => {
+                const deadline = bounty.deadline ? new Date(bounty.deadline * 1000).toLocaleDateString() : 'No deadline';
+                const tags = bounty.tags || [];
+
+                return `
+                    <div class="bounty-card" data-index="${index}" onclick="showBountyDetails(bounties[${index}])">
+                        <div class="bounty-header">
+                            <span class="bounty-number">#${index + 1}</span>
+                            <span class="bounty-reward">${bounty.rewardFormatted || formatReward(bounty.reward)}</span>
+                        </div>
+                        <h3 class="bounty-title">${escapeHtml(bounty.title)}</h3>
+                        <p class="bounty-description">${escapeHtml(bounty.description || 'No description')}</p>
+                        <div class="bounty-meta">
+                            <span class="bounty-status ${bounty.status}">${bounty.status}</span>
+                            ${tags.slice(0, 3).map(tag => `<span class="bounty-tag">${escapeHtml(tag)}</span>`).join('')}
+                            <span class="bounty-deadline">Due: ${deadline}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Show bounty details modal
+        function showBountyDetails(bounty) {
+            selectedBounty = bounty;
+            const index = bounties.indexOf(bounty);
+
+            modalTitle.textContent = `Bounty #${index + 1}`;
+
+            const deadline = bounty.deadline ? new Date(bounty.deadline * 1000).toLocaleString() : 'No deadline';
+            const createdAt = bounty.createdAt ? new Date(bounty.createdAt * 1000).toLocaleString() : 'Unknown';
+            const requirements = bounty.requirements || [];
+
+            modalBody.innerHTML = `
+                <div class="detail-section">
+                    <div class="detail-label">Title</div>
+                    <div class="detail-value">${escapeHtml(bounty.title)}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">Reward</div>
+                    <div class="detail-value" style="font-size: 1.5rem; color: var(--success);">
+                        ${bounty.rewardFormatted || formatReward(bounty.reward)}
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">Status</div>
+                    <div class="detail-value">
+                        <span class="bounty-status ${bounty.status}">${bounty.status}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">Description</div>
+                    <div class="detail-value">${escapeHtml(bounty.description || 'No description provided')}</div>
+                </div>
+
+                ${requirements.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Requirements</div>
+                        <ul class="requirements-list">
+                            ${requirements.map(req => `<li>${escapeHtml(req)}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+
+                <div class="detail-section">
+                    <div class="detail-label">Deadline</div>
+                    <div class="detail-value">${deadline}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">Created</div>
+                    <div class="detail-value">${createdAt}</div>
+                </div>
+
+                ${bounty.tags && bounty.tags.length > 0 ? `
+                    <div class="detail-section">
+                        <div class="detail-label">Tags</div>
+                        <div class="detail-value">
+                            ${bounty.tags.map(tag => `<span class="bounty-tag" style="margin-right: 0.5rem;">${escapeHtml(tag)}</span>`).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                <button class="claim-button" ${bounty.status !== 'open' ? 'disabled' : ''}
+                    onclick="window.open('https://bounty.owockibot.xyz', '_blank')">
+                    ${bounty.status === 'open' ? 'Claim on Owocki Bot' : `Status: ${bounty.status}`}
+                </button>
+            `;
+
+            modalOverlay.classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            selectedBounty = null;
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatReward(reward) {
+            if (!reward) return 'TBD';
+            // Assuming reward is in smallest unit, convert to display format
+            const amount = reward / 1e6; // USDC has 6 decimals
+            return `$${amount.toFixed(2)} USDC`;
+        }
+
+        // Event Listeners
+        micButton.addEventListener('click', () => {
+            if (!recognition) return;
+
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error('Recognition start error:', e);
+                }
+            }
+        });
+
+        modalClose.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+            if (e.key === ' ' && !isListening && document.activeElement.tagName !== 'BUTTON') {
+                e.preventDefault();
+                micButton.click();
+            }
+        });
+
+        // Initialize
+        fetchBounties();
+
+        // Welcome message
+        setTimeout(() => {
+            if (speechSupported) {
+                speak('Welcome to the Voice-Enabled Bounty Board. Click the microphone or press space to give voice commands.');
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
